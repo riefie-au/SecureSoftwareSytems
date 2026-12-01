@@ -25,19 +25,20 @@ with SessionLocal() as db:
     for email, role, account_number, balance_sen in DEMO_USERS:
         user = db.scalar(select(User).where(User.email == email))
 
-        password = None
+        password = secrets.token_urlsafe(12)
         if user is None:
-            password = secrets.token_urlsafe(12)
             user = User(email=email, password_hash=hash_password(password), role=role)
             db.add(user)
             db.flush()
             if account_number:
                 db.add(Account(owner_id=user.id, account_number=account_number, balance_sen=balance_sen))
+        else:
+            # Demo users are reset on every run, so the new password can be printed
+            user.password_hash = hash_password(password)
 
         secret = enrol_totp(user)
         print(f"\n{role} id={user.id}  {email}")
-        if password:
-            print(f"  password : {password}")
+        print(f"  password : {password}")
         print(f"  TOTP key : {secret}   (Google Authenticator > + > Enter a setup key, time-based)")
         print(f"  TOTP URI : {generate_totp_uri(secret, email)}")
     db.commit()
